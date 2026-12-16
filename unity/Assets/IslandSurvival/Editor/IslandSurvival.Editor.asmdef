@@ -1,0 +1,8 @@
+{
+  "name": "IslandSurvival.Editor",
+  "references": [ "IslandSurvival.Client", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime" ],
+  "includePlatforms": [ "Editor" ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": false
+}

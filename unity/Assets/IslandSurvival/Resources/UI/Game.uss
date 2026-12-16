@@ -1,0 +1,16 @@
+/* Advanced text generator = full Arabic shaping and right-to-left text (Unity 6 UI Toolkit). */
+.is-root, .is-root * {
+    -unity-text-generator: advanced;
+}
+TextField > .unity-base-text-field__input {
+    background-color: rgba(255, 255, 255, 0.95);
+    color: rgb(20, 20, 20);
+    border-radius: 14px;
+    padding-left: 16px;
+    padding-right: 16px;
+    -unity-text-align: middle-right;
+}
+ScrollView {
+    margin-top: 6px;
+    margin-bottom: 6px;
+}

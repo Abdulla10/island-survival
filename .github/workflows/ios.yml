@@ -1,0 +1,109 @@
+name: iOS build (IPA)
+on:
+  push:
+    branches: [ main ]
+    paths: [ "unity/**", "shared/**", "ci/**", ".github/workflows/ios.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.c.outputs.ready }}
+    steps:
+      - id: c
+        env:
+          L: ${{ secrets.UNITY_LICENSE }}
+          E: ${{ secrets.UNITY_EMAIL }}
+          P: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -n "$L" ] && [ -n "$E" ] && [ -n "$P" ]; then echo "ready=true" >> $GITHUB_OUTPUT;
+          else echo "ready=false" >> $GITHUB_OUTPUT; echo "::warning::UNITY_LICENSE / UNITY_EMAIL / UNITY_PASSWORD secrets are not all set — skipping the Unity build."; fi
+
+  unity:
+    needs: check
+    if: needs.check.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - name: Free disk space for the Unity image
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: Resolve Unity version, packages and fonts
+        id: resolve
+        run: |
+          V=$(python3 ci/resolve_unity.py)
+          echo "unity=$V" >> $GITHUB_OUTPUT
+          echo "Unity $V"
+          cat unity/Packages/manifest.json
+      - name: Bake server address
+        env: { SERVER_URL: "${{ vars.SERVER_URL }}" }
+        run: printf '%s' "$SERVER_URL" > unity/Assets/IslandSurvival/Resources/server_url.txt
+      - uses: actions/cache@v4
+        with:
+          path: unity/Library
+          key: Library-iOS-${{ steps.resolve.outputs.unity }}-${{ hashFiles('unity/Packages/manifest.json') }}
+          restore-keys: Library-iOS-${{ steps.resolve.outputs.unity }}-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        with:
+          projectPath: unity
+          unityVersion: ${{ steps.resolve.outputs.unity }}
+          targetPlatform: iOS
+          buildMethod: IslandSurvival.EditorTools.BuildScript.BuildIOS
+          buildName: IslandSurvival
+          buildsPath: build
+      - name: Pack Xcode project
+        run: sudo tar -czf xcode-project.tgz -C build/iOS IslandSurvival
+      - uses: actions/upload-artifact@v5
+        with: { name: xcode-project, path: xcode-project.tgz, retention-days: 7 }
+
+  ipa:
+    needs: unity
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { name: xcode-project }
+      - run: tar -xzf xcode-project.tgz
+      - name: Archive (Release, ARM64, unsigned)
+        working-directory: IslandSurvival
+        run: |
+          xcodebuild -version
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/IslandSurvival.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 archive | tail -n 60
+      - name: Package IPA and verify
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP/IslandSurvival.xcarchive/Products/Applications/"*.app)
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry IslandSurvival.ipa Payload
+          echo "--- verification ---"
+          unzip -l IslandSurvival.ipa | tail -n 3
+          BIN=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist")
+          lipo -info "$APP/$BIN"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist"
+          ls -lh IslandSurvival.ipa
+      - uses: actions/upload-artifact@v5
+        with: { name: IslandSurvival-ipa, path: IslandSurvival.ipa, retention-days: 30 }
+      - name: Publish as a downloadable release (unsigned build)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" IslandSurvival.ipa --repo "${{ github.repository }}" --prerelease \
+            --title "بناء تجريبي ${{ github.run_number }}" \
+            --notes "ملف IPA غير موقّع، يُثبّت عبر Sideloadly أو AltStore بحساب Apple ID. Commit: ${{ github.sha }}"

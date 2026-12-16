@@ -1,0 +1,25 @@
+{
+  "dependencies": {
+    "com.islandsurvival.core": "file:../../shared/IslandSurvival.Core",
+    "com.unity.render-pipelines.universal": "AUTO",
+    "com.unity.inputsystem": "AUTO",
+    "com.unity.ai.navigation": "AUTO",
+    "com.unity.cinemachine": "AUTO",
+    "com.unity.addressables": "AUTO",
+    "com.unity.test-framework": "AUTO",
+    "com.unity.nuget.newtonsoft-json": "AUTO",
+    "com.unity.ugui": "AUTO",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.ai": "1.0.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "IslandSurvival.Client",
+  "rootNamespace": "IslandSurvival.Client",
+  "references": [ "IslandSurvival.Core" ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [ "Newtonsoft.Json.dll" ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}
