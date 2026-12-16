@@ -19,8 +19,8 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U island" --health-interval 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with: { dotnet-version: "10.0.x" }
       - name: Core rule tests
         run: dotnet run --project tests/IslandSurvival.Core.Tests
@@ -28,3 +28,26 @@ jobs:
         run: dotnet test tests/IslandSurvival.Server.Tests --logger "console;verbosity=normal"
       - name: Docker image builds
         run: docker build -f server/Dockerfile -t island-survival-server .
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: "10.0.x" }
+      - name: Publish server (Release)
+        run: |
+          dotnet publish server/IslandSurvival.Server/IslandSurvival.Server.csproj -c Release -o out/server
+          cp server/deploy/* out/
+          tar -czf island-server.tgz -C out .
+          ls -lh island-server.tgz
+      - name: Update the "server-latest" release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete server-latest --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          gh release create server-latest island-server.tgz --repo "${{ github.repository }}" --latest=false \
+            --title "خادم اللعبة — آخر نسخة" --notes "Commit ${{ github.sha }}. ينزَّل تلقائياً بأمر التثبيت/التحديث على السيرفر."

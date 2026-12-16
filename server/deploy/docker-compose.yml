@@ -1,0 +1,43 @@
+# Island Survival stack on the VPS. Isolated: its own network, volumes and container names;
+# the game API is published only on 127.0.0.1 (the existing reverse proxy forwards HTTPS to it).
+name: island
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: island
+      POSTGRES_USER: island
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=50"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U island -d island"], interval: 5s, retries: 30 }
+    mem_limit: 256m
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes: [ "redisdata:/data" ]
+    mem_limit: 64m
+  server:
+    build: .
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_started } }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Database=island;Username=island;Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__Redis: "redis:6379"
+      Game__DisasterSecret: ${DISASTER_SECRET}
+      DOTNET_GCHeapHardLimit: "0x10000000"
+    ports: [ "127.0.0.1:${ISLAND_PORT:-8095}:8080" ]
+    mem_limit: 320m
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on: [ postgres ]
+    environment: { PGPASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: [ "./backups:/backups" ]
+    entrypoint: ["/bin/sh", "-c", "while true; do pg_dump -h postgres -U island island | gzip > /backups/island-$$(date +%F).sql.gz; find /backups -name '*.sql.gz' -mtime +7 -delete; sleep 86400; done"]
+    mem_limit: 64m
+volumes:
+  pgdata:
+  redisdata:
