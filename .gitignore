@@ -1,0 +1,11 @@
+bin/
+obj/
+*.user
+.vs/
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unity/Build/
+*.ipa
+.env

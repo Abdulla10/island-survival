@@ -1,0 +1,7 @@
+{
+  "name": "com.islandsurvival.core",
+  "version": "0.1.0",
+  "displayName": "Island Survival Core Rules",
+  "description": "Shared, server-authoritative game rules (buildings, economy, survival, combat, heroes).",
+  "unity": "6000.0"
+}
