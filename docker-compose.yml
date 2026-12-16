@@ -1,0 +1,47 @@
+# Production-style stack: game server + PostgreSQL + Redis.
+# Secrets are read from the .env file next to this file (copy .env.example to .env and fill it in).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: island
+      POSTGRES_USER: island
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U island -d island"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [ "redisdata:/data" ]
+
+  server:
+    build: { context: ., dockerfile: server/Dockerfile }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Database=island;Username=island;Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__Redis: "redis:6379"
+      Game__DisasterSecret: ${DISASTER_SECRET:?set DISASTER_SECRET in .env}
+    ports: [ "127.0.0.1:8080:8080" ]   # exposed only locally; put Caddy/Nginx with HTTPS in front
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on: [ postgres ]
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [ "./backups:/backups" ]
+    # Daily compressed dump, keep 14 days.
+    entrypoint: ["/bin/sh", "-c", "while true; do pg_dump -h postgres -U island island | gzip > /backups/island-$$(date +%F).sql.gz; find /backups -name '*.sql.gz' -mtime +14 -delete; sleep 86400; done"]
+
+volumes:
+  pgdata:
+  redisdata:

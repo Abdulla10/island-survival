@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/server/">
+    <Project Path="server/IslandSurvival.Server/IslandSurvival.Server.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="shared/IslandSurvival.Core/IslandSurvival.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IslandSurvival.Core.Tests/IslandSurvival.Core.Tests.csproj" />
+    <Project Path="tests/IslandSurvival.Server.Tests/IslandSurvival.Server.Tests.csproj" />
+  </Folder>
+</Solution>

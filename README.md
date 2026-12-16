@@ -8,9 +8,12 @@
 |---|---|---|
 | `shared/IslandSurvival.Core` | قواعد اللعبة المشتركة بين الخادم وUnity: المباني، الموارد، البقاء، الكوارث، القتال، الأبطال | منفّذ ومختبر |
 | `tests/IslandSurvival.Core.Tests` | الاختبارات الآلية للنواة | 27 اختباراً ناجحاً |
-| `server/` | خادم اللعبة (ASP.NET Core + PostgreSQL + Redis + Docker) | لم يبدأ: ينتظر السماح بمكتبات NuGet |
+| `server/` | خادم اللعبة (ASP.NET Core + PostgreSQL + Redis) | منفّذ: الحسابات، المستوطنة، التدريب، معارك PvE وPvP، الترتيب، الكوارث، الحماية |
+| `tests/IslandSurvival.Server.Tests` | اختبارات تكامل على PostgreSQL حقيقية | 13 اختباراً ناجحاً |
+| `docker-compose.yml` | تشغيل الخادم وقاعدة البيانات وRedis والنسخ الاحتياطي | مكتوب، ولم يُجرَّب بعد (Docker لا يعمل في بيئة التطوير، وسيُختبر بناء الصورة على GitHub Actions) |
 | `unity/` | مشروع Unity 6 (URP، Metal، IL2CPP، ARM64) | لم يبدأ |
-| `.github/workflows` | البناء الآلي: Linux يصدّر مشروع Xcode، وmacOS يصدّر IPA | لم يبدأ |
+| `.github/workflows/server.yml` | تشغيل كل الاختبارات وبناء صورة Docker تلقائياً على GitHub | مكتوب |
+| بناء IPA | Linux يصدّر مشروع Xcode، وmacOS يصدّر IPA | لم يبدأ |
 
 ## مبدأ التصميم
 
@@ -35,9 +38,12 @@ cd tests/IslandSurvival.Core.Tests
 dotnet run
 ```
 
+## ما لم يُنفّذ بعد
+
+خريطة العالم، التحالفات، الدردشة، المهام والأحداث، الأبحاث، المعدات، السفن واكتشاف الجزر، المتجر، أدوات الإدارة، مشروع Unity بالكامل (المشاهد، المجسمات، الواجهات، العربية)، وبناء IPA.
+
 ## المتطلبات الناقصة حالياً
 
-1. السماح بنطاقي `api.nuget.org` و`globalcdn.nuget.org` في إعدادات Claude، لبناء الخادم وربط PostgreSQL ونقل الاختبارات إلى xUnit.
-2. مستودع GitHub العام `island-survival`.
-3. حساب Unity (مجاني) لتفعيل رخصة البناء الآلي.
-4. لتوقيع IPA رسمياً: اشتراك Apple Developer. وبدونه يخرج ملف غير موقّع يُثبّت عبر Sideloadly.
+1. حساب Unity (مجاني) لتفعيل رخصة البناء الآلي.
+2. لتوقيع IPA رسمياً: اشتراك Apple Developer. وبدونه يخرج ملف غير موقّع يُثبّت عبر Sideloadly.
+3. سيرفر لتشغيل الخادم بشكل دائم (يمكن استخدام سيرفر Hostinger الحالي)، مع نطاق فرعي للعبة.
